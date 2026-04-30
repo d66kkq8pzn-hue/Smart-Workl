@@ -38,33 +38,30 @@ if uploaded_files:
                 pdf_extracted_rows = []
                 
                 for img in images:
-                    # 使用 Tesseract 進行 OCR 辨識 (同時使用英文與繁體中文模型)
+                    # 使用 Tesseract 進行 OCR 辨識
                     text = pytesseract.image_to_string(img, lang='eng+chi_tra')
-                    
-                    # --- 抓取邏輯 (這部分可能需要依據您的實際報表微調) ---
-                    # 假設報表的一行長這樣: "114192 10 0 5 2" (UserID 黑白印 彩色印 黑白列 彩色列)
-                    # 我們用正則表達式找出所有「連續的數字組合」
                     lines = text.split('\n')
+                    
                     for line in lines:
-                        # 找出該行所有的數字
-                        numbers = re.findall(r'\d+', line)
+                        # 【優化核心】: 精準鎖定固定格式的資料列
+                        # 邏輯：從行首開始搜尋，尋找連續 5 組數字，中間以空白隔開
+                        # \d+ 代表數字，\s+ 代表空白。這樣無論 UserID 有幾碼都能精準抓到！
+                        match = re.search(r'^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', line.strip())
                         
-                        # 假設一行至少要有 5 個數字，且第一個數字(UserID)長度大於 3，我們才當作是有效資料
-                        if len(numbers) >= 5 and len(numbers[0]) > 3:
-                            # 建立字典對應欄位 (假設報表的數字順序是固定的)
+                        if match:
                             row_data = {
-                                'UserID': numbers[0],
-                                '複印(黑白)累積頁數': numbers[1],
-                                '複印(彩色)累積頁數': numbers[2],
-                                '列印(黑白)累積頁數': numbers[3],
-                                '列印(彩色)累積頁數': numbers[4]
+                                'UserID': match.group(1),
+                                '複印(黑白)累積頁數': match.group(2),
+                                '複印(彩色)累積頁數': match.group(3),
+                                '列印(黑白)累積頁數': match.group(4),
+                                '列印(彩色)累積頁數': match.group(5)
                             }
                             pdf_extracted_rows.append(row_data)
                 
                 if pdf_extracted_rows:
                     df = pd.DataFrame(pdf_extracted_rows)
                 else:
-                    st.warning(f"檔案 {file.name} 辨識完成，但沒有找到符合格式的數據。")
+                    st.warning(f"檔案 {file.name} 辨識完成，但沒有找到符合格式的數據。可能是掃描太模糊。")
                     continue
 
             # --- 資料清理與合併 ---
