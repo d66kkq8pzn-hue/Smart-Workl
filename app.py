@@ -43,10 +43,9 @@ if uploaded_files:
                     lines = text.split('\n')
                     
                     for line in lines:
-                        # 【優化核心】: 精準鎖定固定格式的資料列
-                        # 邏輯：從行首開始搜尋，尋找連續 5 組數字，中間以空白隔開
-                        # \d+ 代表數字，\s+ 代表空白。這樣無論 UserID 有幾碼都能精準抓到！
-                        match = re.search(r'^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', line.strip())
+                        # 【最新優化】：允許 UserID 為英文字母或數字組合 (\w+)
+                        # 邏輯：第一組為英數字 (\w+)，後面跟著連續 4 組純數字 (\d+)
+                        match = re.search(r'^\s*(\w+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)', line.strip())
                         
                         if match:
                             row_data = {
